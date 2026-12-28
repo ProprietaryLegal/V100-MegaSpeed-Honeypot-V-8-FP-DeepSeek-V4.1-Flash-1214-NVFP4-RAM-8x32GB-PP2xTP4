@@ -1,6 +1,6 @@
 # Volta Max uPLIft: DeepSeek-V4.1-Flash-1017 on eight V100-SXM2 32 GB cards, as much of the routed work at NVIDIA's NVFP4 precision as fits, every routed expert on the cards (PP2 x TP4)
 
-> **Superseded.** This build of November 2026 is kept as a record and cannot be run from this repository alone; for eight V100 cards use its replacement, [DeepSeek Honeypot 8X](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4).
+> **Superseded.** This build of November 2026 is kept as a record and cannot be run from this repository alone; for eight V100 cards use its replacement, [DeepSeek Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4).
 
 Built by **Nick Mermiges, Esq.**, founder of [PLI Labs](https://proprietarylegal.ai/labs.html) · [proprietarylegal.ai](https://proprietarylegal.ai)
 
@@ -625,9 +625,9 @@ precision on these eight cards.
 
 ## Related builds
 
-Other PLI Labs builds of DeepSeek-V4.1-Flash-1017 on V100 cards: [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4/blob/main/docs/legacy-1017.md) ·
+Other PLI Labs builds of DeepSeek-V4.1-Flash-1017 on V100 cards: [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4/blob/main/docs/legacy-1017.md) ·
 [Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100) ·
-[Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017). The Volta
+[Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017). The Volta
 architecture and kernel research they stand on: [volta-v100-research](https://github.com/ProprietaryLegal/volta-v100-research).
 
 ## Work with PLI Labs
