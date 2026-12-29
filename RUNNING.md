@@ -6,25 +6,40 @@ READMEs document; nothing in this file was run for it. The figures the build giv
 [README](README.md#results); [engine/README.md](engine/README.md) describes every engine file, patch and template.
 
 Placeholders: `<pkg>` is where you download the Hugging Face package, `<build>` this build's root on your host (the
-`LANE` of the scripts), `<volta-split>` a checkout of the Volta sPLIt repository (the `PROD` of the scripts), `<engine>`
+`LANE` of the scripts), `<volta-split>` a checkout of the Volta sPLIt branch `volta-split-1017` (the `PROD` of the scripts), `<engine>`
 the engine source tree. Use absolute paths.
 
+From this repository’s root set the paths first. Use a fresh checkout for the archive.
+
+```bash
+export REPO="$PWD" LANE="/path/to/build" PROD="/path/to/volta-split"
+export ENGINE="$LANE/engine/src"
+mkdir -p "$LANE/engine"
+git clone --branch volta-split-1017 --single-branch https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4 "$PROD"
+```
+
 ## 1. The engine
+
+The steps below record the November installation. Use `$LANE/engine/src` and `$LANE/engine/venv` for the source and venv. The Volta sPLIt guide calls them `src-pp2` and `.venv-pp2`. Install the patched wheel in that venv before building the libraries. The launcher imports the wheel first.
 
 The engine is the Volta sPLIt engine: [1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) with the DeepSeek-V4.1-Flash
 package of [#1277](https://github.com/1CatAI/1Cat-vLLM/pull/1277) and Volta sPLIt's patch series and production patches
 through 0059, built in its own venv (Python 3.12) with its compiled libraries (`v41k.so`, `v41idx.so`, `v41pidx.so` and
 the sparse prefill library).
 
-1. Build that engine as the
-   [Volta sPLIt Reproduce section](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/blob/volta-split-1017/RUNNING.md#1-the-engine-and-its-patches)
+**The public tree differs from the deployed one.** The archived series through 0059 gives tree `e082b9540245`. In the [December 25 check](https://huggingface.co/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100/blob/main/RUNNING.md#1-the-engine), the five changes in `gguf_moe.patch` applied 28 lines earlier. The resulting hash starts with `0fe2d4f0` instead of `ce09ad9d`. The November results describe the deployed engine.
+
+1. Prepare the base tree as the
+   [Volta sPLIt engine instructions](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/blob/volta-split-1017/RUNNING.md#1-the-engine-and-its-patches)
    describes, with its production patches through 0059 (0058 and 0059 carry the two request-path switches).
-2. Apply this repository's five patches in the engine source root. Each patch header gives the sha256 of the base file
+2. The original installation applied five patches in the engine source root. The [public sPLIt branch](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017) serves one slot and omits the later multi-request work. The two request-path patches assume that work, including `vllm/v1/core/sched/v41_multi_seq.py`. The public 0059 tree alone cannot reproduce the two-slot server. Use the following commands only on the matching source. Check the base hashes before proceeding. Apply `v41_prefix_log.patch` before `v41_snapshot_hit.patch`. Each patch header gives the sha256 of the base file
    and of the result.
 
    ```bash
-   cd <engine>
-   for p in <this-repo>/engine/patches/*.patch; do patch -p1 < "$p"; done
+   (cd "$ENGINE" || exit 1
+    for name in deepseek_v41_engram_io gguf_loader gguf_moe v41_prefix_log v41_snapshot_hit; do
+      patch -p1 < "$REPO/engine/patches/$name.patch" || exit 1
+    done)
    ```
 
 3. Copy the new files of [engine/src/](engine/src/) into the same paths of the engine's `vllm` tree.
@@ -32,27 +47,29 @@ the sparse prefill library).
    [engine/kernels/prefill-rb4/](engine/kernels/prefill-rb4/README.md) with the engine's Python:
 
    ```bash
-   cp <engine>/csrc/sm70_turbomind/ops/skinny_moe_qpn_sm70.cu <engine>/csrc/sm70_turbomind/ops/mma_fragments_sm70.cuh csrc/
-   CUDA_HOME=<cuda-12.8> CUDA_VISIBLE_DEVICES= TORCH_CUDA_ARCH_LIST=7.0 python -I build_qpn_rb4.py
+   cd "$REPO/engine/kernels/prefill-rb4"
+   mkdir -p csrc
+   cp "$ENGINE/csrc/sm70_turbomind/ops/"{skinny_moe_qpn_sm70.cu,mma_fragments_sm70.cuh} csrc/
+   CUDA_HOME="/path/to/cuda-12.8" CUDA_VISIBLE_DEVICES= TORCH_CUDA_ARCH_LIST=7.0 "$LANE/engine/venv/bin/python" -I build_qpn_rb4.py
    ```
 
    It refuses a source file whose sha256 is not the one it expects, and prints the library's path and sha256 last.
    Copy the library as `v41qpnrb4.so` beside `nvfp4_8r_qpn_rb.py` in the engine tree. That module pins the sha256 of the
    measured build and refuses any other file, so set `LIBRARY_SHA256` in it to your file's sha256. Without the library,
    change `nvfp4_8r_prefill_rb: rb4` to `rb2` in the template you use: the same output bits, without window 17's
-   second-read gain.
+   second-read gain. For `serve_hot_iq.sh`, change the template in the downloaded package after checking its hashes. Install the patched wheel with the final settings and ensure the library is beside the installed module.
 
 ## 2. The cards and the package
 
 Eight V100-SXM2 32 GB cards on two NVLink boards of four. Tensor parallelism stays inside a board; the hand-off between
-the two pipeline stages goes over PCIe. The host needs room for the compressed experts' NVFP4 records in pinned RAM
-(180.8 GB) plus the Engram tables, see [Requirements](README.md#requirements).
+the two pipeline stages goes over PCIe. For native prompt reading, allow 180.8 GB of pinned RAM for the compressed experts’ NVFP4 records, plus the Engram tables. See [Requirements](README.md#requirements).
 
-Download the package (556 GB) and check every file:
+Download the [package](https://huggingface.co/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4) (556 GB) and check every file. ISTA-DASLab removed revision `ad1e8991` on December 27, 2026. Its replacement uses a different shard layout. The original four IQ2_XXS files and the IQ4_NL Engram file are still in `gguf/` and `engram/` of the [Volta Max uPLIft package](https://huggingface.co/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4). Use those files for this recipe. The [V-8 template](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/blob/main/config/template.gguf.xz) contains tensor information and four integer tables. It carries no model weights.
 
 ```bash
-hf download ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4 --local-dir <pkg>
-cd <pkg> && sha256sum -c SHA256SUMS
+export PKG="/path/to/package"
+hf download ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4 --local-dir "$PKG"
+(cd "$PKG" && sha256sum -c SHA256SUMS)
 ```
 
 The package holds the MXFP4 expert files, the GGUF, the drafter, the config and tokenizer, one serving template per
@@ -68,14 +85,20 @@ build's root (with `engine/venv/`, `engine/src/`, `models/` and `packs/`), `PROD
 harness scripts). From this repository's root:
 
 ```bash
-export LANE=<build> PROD=<volta-split>
+cd "$REPO"
 mkdir -p "$LANE/run/state" "$LANE/run/cache" "$LANE/logs/baseline" "$LANE/engine/src/benchmarks/nvfp4_8r"
 cp engine/configs/* harness/run/* "$LANE/run/"
-cp harness/benchmarks/nvfp4_8r/* "$LANE/engine/src/benchmarks/nvfp4_8r/"
+cp -r harness/benchmarks/nvfp4_8r/. "$LANE/engine/src/benchmarks/nvfp4_8r/"
 ```
 
-Copy Volta sPLIt's run tools into `$LANE/run/tools/` (`env.sh` puts them on the Python path), and replace `$LANE` in the
-profiles with your path. When `LANE` or `PROD` is not set, the shell scripts stop with a message and the Python files
+The public branch has no `run/tools/` folder. The measurement scripts look for the harness at `$PROD/1cat-1277/bench5`. Link it to the published folder in a fresh checkout.
+
+```bash
+mkdir -p "$PROD/1cat-1277"
+ln -s "$PROD/harness" "$PROD/1cat-1277/bench5"
+```
+
+For profiles under `$LANE/run/`, replace literal `$LANE` with the absolute path before launch. When `LANE` or `PROD` is not set, the shell scripts stop with a message and the Python files
 stop with a `KeyError` naming the variable. Set both; do not edit the files.
 
 ## 4. The options and the switches
@@ -114,8 +137,8 @@ detected: VLLM_V41_SNAPSHOT_HIT" once per boot; that is expected.
 
 ```bash
 cd "$LANE/run"
-NVFP4_OPTION=slots2 CUDA_VISIBLE_DEVICES=<first board's four indices>,<second board's four> \
-  bash serve_hot_iq.sh <pkg> 8000
+NVFP4_OPTION=slots2 CUDA_VISIBLE_DEVICES="${CARD_ORDER:?set eight comma-separated indices in board order}" \
+  bash serve_hot_iq.sh "$PKG" 8000
 ```
 
 [serve_hot_iq.sh](engine/configs/serve_hot_iq.sh) writes the option's template, with the package path and the port
@@ -158,16 +181,17 @@ The package's tier maps carry the result of a private routing tally. To choose y
 2. Download NVIDIA's NVFP4 pack (`nvidia/DeepSeek-V4.1-Flash-1017-NVFP4`, revision `480550d3`), the ISTA-DASLab
    GSQ-RCO GGUF, and DeepSeek's config, tokenizer and DSpark drafter.
    [harness/run/copy_weights.sh](harness/run/copy_weights.sh) copies the pack from `$WEIGHTS_SRC` and checks every file
-   against its Hugging Face sha256; it prints `ALL-VERIFIED`. The pack builder refuses to start without that log.
+   against its Hugging Face size and checks every LFS SHA-256. It prints `ALL-VERIFIED`. The pack builder refuses to start without that log.
+   Put `gguf/`, `engram/` and `base/` under `$LANE/models/`. Use the package’s `dspark/` as `$LANE/models/dspark-v41/`. Set up the run directory in step 3 before the converter.
 3. Provide a decode routing tally: routing counts per layer and expert from your own traffic, in the array layout that
-   `choose_residency` and `choose_tiers` read (see the engine files).
+   `choose_residency` and `choose_tiers` read (see the engine files). Save it as `$LANE/engine/private/p16-tally.npz`.
 4. Build and check the packs on CPU, `build_packs` then `accept_p1` (bit equality), as
    [harness/benchmarks/nvfp4_8r/run_p1.sh](harness/benchmarks/nvfp4_8r/run_p1.sh) runs them. The package's modules run
    from the engine source tree as `python -m benchmarks.nvfp4_8r.NAME`.
 5. Lay out the run directory as in step 3, then start a profile that plans tiers from your tally:
 
    ```bash
-   cd "$LANE/run" && PROFILE=serve-nvfp4-pp2-t3n.yaml CUDA_VISIBLE_DEVICES=<card order> bash run_serve.sh nvfp4
+   cd "$LANE/run" && PROFILE=serve-nvfp4-pp2-t3n.yaml CUDA_VISIBLE_DEVICES="${CARD_ORDER:?set eight comma-separated indices in board order}" bash run_serve.sh nvfp4
    ```
 
    The last word names the server's log and pid files. That profile plans `hot_iq` tiers: no host tier, every

@@ -1,11 +1,11 @@
 # Engine
 
-This build runs on the engine of [Volta sPLIt](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4/tree/volta-split-1017)
-(1Cat-vLLM #1277 with Volta sPLIt's patch series and production patches). It adds nine files and changes three.
+This build runs on the engine of [Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017)
+(1Cat-vLLM #1277 with Volta sPLIt's patch series and production patches). It adds nine files and carries five patches.
 
 The files here are those the `hot_iq` measurements on the mixed tally ran with (2026-11-10), with the tier-map
-change of this release added: a profile can name a tier map (`nvfp4_8r_tier_map`, the Hugging Face package's
-`tier_map.json`) in place of a tally, and the native path reads the package's MXFP4 files, which hold every expert
+change of this release added: a profile can name a tier map (`nvfp4_8r_tier_map`, the Hugging Face package’s
+`tier_maps/OPTION.json`) in place of a tally, and the native path reads the package's MXFP4 files, which hold every expert
 in expert-id order. The measurements dated 2026-11-09 and the earlier ones of 2026-11-10 ran on the engine file of
 the first public commit, which is in this repository's history.
 
@@ -13,9 +13,7 @@ Since 2026-11-11 the native path also carries the group-plan kernel (plan 03 par
 2026-11-11, [docs/measurements.md](../docs/measurements.md#2026-11-11-r1-tiers-and-the-group-plan-kernel)). Every
 profile must name `nvfp4_8r_group_plan`: `kernel` builds each decode step's route plan in one Triton launch, and
 `chain` builds the same int32 tensors, bit for bit, with the chain of tensor operations every earlier measurement
-ran with. There is no default. The kernel is the setting of the package template here, and `chain` is the fallback
-and the setting of every other profile in `configs/`. The Hugging Face package as uploaded (2026-11-10) has no
-such key.
+ran with. There is no default. The slot templates use `kernel`. The `native-slots1` template and the separate tally profiles use `chain`. The first upload on 2026-11-10 had no such key.
 
 Since 2026-11-12 ([docs/measurements.md](../docs/measurements.md#prompt-slots-fast-prompt-reading-and-four-kernels-2026-11-12)) five more files are in. Every
 profile must also name `nvfp4_8r_swiglu` (`chain` or `kernel`), and a profile with a compressed tier
@@ -24,8 +22,7 @@ profile must also name `nvfp4_8r_swiglu` (`chain` or `kernel`), and a profile wi
 templates of the two-slot default and its options carry `kernel`, `fused`, the two prompt-reading kernels
 (`nvfp4_8r_prefill_swiglu: kernel`, `nvfp4_8r_prefill_rb: rb4`) and fast prompt reading
 (`nvfp4_8r_prefill_warm: iq`, quality not established). The `native-slots1` template carries `chain` and `rb2`. `serve_hot_iq.sh` picks the option with `NVFP4_OPTION` and no longer takes `NVFP4_GROUP_PLAN`. The
-Hugging Face package as uploaded has none of these keys and does not boot on this engine until its small-file
-update.
+The initial November 10 upload lacked these keys. The November 13 templates in `serve/` carry them.
 
 ## New files (`src/`)
 
@@ -44,8 +41,7 @@ update.
 ## Changed files (`patches/`)
 
 Each patch is a unified diff against the Volta sPLIt engine file as deployed on 2026-11-09. Its header gives the
-sha256 of that base file and of the result; the assembler checked that applying the patch to the base reproduces this
-build's file exactly. Apply in the engine source root with `patch -p1`. The two patches of 2026-11-13 (windows px
+sha256 of that base file and of the result; the assembler checked the deployed base. The archived sPLIt tree differs. See the [installation notes](../RUNNING.md#1-the-engine) before applying these patches. Apply in the engine source root with `patch -p1`. The two patches of 2026-11-13 (windows px
 and rh) name a base and a result sha256 per file, and `v41_snapshot_hit.patch` applies after
 `v41_prefix_log.patch`.
 
@@ -81,8 +77,7 @@ Build the engine with them. This build's `run_serve.sh` exports both switches.
 
 Paths are written with `$LANE` (this build's root, with `engine/`, `models/`, `packs/` and `run/` under it). The
 shell scripts and Python files read it from the environment and stop when it is not set; in the YAML profiles
-replace it with your path. The launcher and profiles run from `$LANE/run/` (the copy commands are in the README's
-Reproduce section). The profiles name the
+replace it with your path. The launcher and profiles run from `$LANE/run/` (the copy commands are in [RUNNING.md](../RUNNING.md#3-the-run-directory)). The profiles name the
 private tally file (`engine/private/p16-tally.npz`); point `nvfp4_8r_tally` at your own. The package template needs
 no tally: it names the package's tier map.
 

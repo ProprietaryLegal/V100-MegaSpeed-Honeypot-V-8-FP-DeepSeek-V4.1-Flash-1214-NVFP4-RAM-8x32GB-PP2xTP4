@@ -1,8 +1,10 @@
 # How close to NVFP4: the test
 
-This folder holds everything needed to repeat the closeness test of the `hot_iq` build against NVIDIA's NVFP4 pack:
+This folder holds the scripts and records of the closeness test of the `hot_iq` build against NVIDIA's NVFP4 pack:
 the item builder, the capture client, the scorer and the report maker, the item ids, and the rules, which were fixed
 before any result was seen.
+
+The test used the first release’s one-slot profile with native reading. For a repeat, bring the model files, the matching engine, the tokenizer and the public texts listed in [SOURCES.md](SOURCES.md). The published receipts preserve the scores. The original key was deleted. See [DECISIONS.md](DECISIONS.md) for the 55, 30 and 15 minute budgets and the two continuation parts.
 
 ## What is compared
 
@@ -18,7 +20,7 @@ thinking off, and a fresh cache salt on every request so that no prompt is serve
 
 ## Why the first token is only a control
 
-When this engine reads a prompt it computes every expert from its full NVFP4 record, for `hot_iq` too. The IQ
+In this test, when the engine reads a prompt it computes every expert from its full NVFP4 record, for `hot_iq` too. The IQ
 records are used only while decoding. So the first generated token of `hot_iq` comes from the same weights as the
 reference, and a one-token answer cannot show any difference. The test therefore compares tokens 2 to 32 of a
 greedy continuation, while the continuation still equals the reference's (after the first different token the two
@@ -91,7 +93,7 @@ python build_items.py fetch --data data
 python build_items.py build --data data --tokenizer tokenizer.json --out plan.json --ids ids.json
 sha256sum plan.json ids.json    # plan 19f597f3...4d341, ids the same as items/plan-v1.ids.json
 python capture.py --plan plan.json --url http://HOST:PORT --arm REF1 --arm-kind reference --passes main,floor \
-  --budget-min 45 --key KEYFILE --tokenizer tokenizer.json --out receipts --part 1
+  --budget-min 55 --key KEYFILE --tokenizer tokenizer.json --out receipts --part 1
 python score.py --plan plan.json --key KEYFILE --ref receipts/REF1.part1.jsonl --hot receipts/HOT1.part1.jsonl \
   --volta receipts/VOL1.part1.jsonl --out score.json
 python report.py tables --score score.json

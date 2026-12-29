@@ -14,7 +14,7 @@
 | [plans/05-miss-cache-all-native.md](plans/05-miss-cache-all-native.md) | the all-native track |
 | [research/LANE-RESEARCH.md](research/LANE-RESEARCH.md) | what this build measured: where the time goes |
 
-The ranked campaign and the other research notes follow in the next update.
+The November record ends with the fourth release. [Open questions](../README.md#open-questions-at-the-november-13-close-out) lists the work left at close-out.
 
 The plans and research files are public copies of the build records. Each starts with a note on what was replaced.
 They were written as working records, so they cite private receipts (`logs/...`), private
