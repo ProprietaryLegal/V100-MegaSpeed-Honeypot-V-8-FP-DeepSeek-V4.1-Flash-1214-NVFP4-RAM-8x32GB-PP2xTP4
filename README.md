@@ -27,13 +27,13 @@ cd honeypot-v-8-fp
 | Drive | 1.1 TB for the download and the packs, best an NVMe |
 | Software | Linux on x86-64, NVIDIA driver 570 to 580, the [CUDA 12.8 toolkit](https://developer.nvidia.com/cuda-12-8-0-download-archive), g++ 13, Rust with `rustup`, Python 3.9 or later for packing |
 
-**What was tried.** The start from a fresh clone with the packs ready, on one machine: two boards of four V100-SXM2-32GB, a Threadripper Pro 3945WX with twelve cores, 1 TB of memory. Not tried: the download and the packing from an empty folder, eight cards with the n-gram tables on a drive, any other machine.
+**What was tried.** The start from a fresh clone with the packs ready, on one machine: two boards of four V100-SXM2-32GB and a processor with twelve cores (AVX2). Not tried: the download and the packing from an empty folder, eight cards with the n-gram tables on a drive, any other machine.
 
 ## Speed
 
 It reads a new prompt of 128K tokens at **7,464 tokens a second** and writes code at **214** after a prompt of 1K, one chat, temperature 0.
 
-Conditions: eight Tesla V100-SXM2-32GB at 185 W, PCIe 3.0 x8 a card, the n-gram tables in memory. Measured 30 December 2026 over HTTP: temperature 0, thinking off, 1,024 tokens of answer, prompts the server had never seen, 1K is 1,024 tokens, medians of two laps.
+Conditions: eight Tesla V100-SXM2-32GB at 185 W, their memory at 1,053 MHz on four and at the stock 877 MHz on four ([how](https://github.com/ProprietaryLegal/v100-memory-clock)), PCIe 3.0 x8 a card, the n-gram tables in memory. Measured 30 December 2026 over HTTP: temperature 0, thinking off, 1,024 tokens of answer, prompts the server had never seen, 1K is 1,024 tokens, medians of two laps.
 
 | Prompt | Reads, tokens/s | First word after | Writes code, tokens/s | Writes prose, tokens/s |
 |---|---:|---:|---:|---:|
