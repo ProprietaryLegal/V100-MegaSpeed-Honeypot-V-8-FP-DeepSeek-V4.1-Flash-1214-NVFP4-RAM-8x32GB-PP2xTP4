@@ -1,159 +1,79 @@
-# Volta Max uPLIft: DeepSeek-V4.1-Flash-1017 on eight V100-SXM2 32 GB cards, as much of the routed work at NVIDIA's NVFP4 precision as fits, every routed expert on the cards (PP2 x TP4)
+# V100 Megaspeed Honeypot V-8 FP: DeepSeek-V4.1-Flash-1214 on eight V100-SXM2 32 GB cards, every routed expert at DeepSeek's own 4 bits, with RAM offload (PP2 x TP4)
 
-![Volta Max uPLIft, a build for an October model, superseded by V-8](docs/img/banner.png)
-
-> **Superseded.** This build of November 2026 is kept as a record and cannot be run from this repository alone; for eight V100 cards use its replacement, [V100 Megaspeed Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4).
+![DeepSeek V4.1 Flash on eight V100s and memory, on our own engine: reads a 128K prompt at 7,464 tokens a second, writes code at 214 in one chat and 342 in two, and begins to answer the next turn after 1.02 seconds](docs/img/banner.png)
 
 Built by **Nick Mermiges, Esq.**, founder of [PLI Labs](https://proprietarylegal.ai/labs.html) · [proprietarylegal.ai](https://proprietarylegal.ai)
 
-Weights: the experts served at NVFP4 precision are [nvidia/DeepSeek-V4.1-Flash-1017-NVFP4](https://huggingface.co/nvidia/DeepSeek-V4.1-Flash-1017-NVFP4)
-(MIT, revision `480550d3`), NVIDIA's NVFP4 pack of [deepseek-ai/DeepSeek-V4.1-Flash-1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017)
-(MIT), folded back to MXFP4 bit for bit. The other routed experts, the non-expert tensors and the Engram tables are the
-[ISTA-DASLab GSQ-RCO GGUF](https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF) (MIT); the config,
-the tokenizer and the DSpark drafter are DeepSeek's. Every file the build serves, the tier maps that say which experts
-run at NVFP4 and the serving templates are one download, the
-[hot_iq package on Hugging Face](https://huggingface.co/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4)
-(556 GB). This repository holds no weights, no packs and no compiled libraries, and it downloads nothing.
+The number is the number of cards: [V-4](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4), [V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4), [V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4). **FP is for full precision:** all 15,360 routed experts stay as DeepSeek published them, in 4 bits, and none is squeezed further. They take 289 GB and eight cards have 256, so the computer's memory holds them all and the cards keep 11,185 of them: at the start those that public texts ask for most, later more and more those that your own chats use.
 
-The public Volta sPLIt branch serves one slot. The two-slot default used later engine work outside that branch. See [the installation limits](RUNNING.md#1-the-engine) before downloading.
+It runs on our own engine, the [V100 Megaspeed Honeypot engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine): one program in Rust with CUDA kernels for the V100, and no Python while it serves. With DeepSeek's own drafter, tools, reasoning, and the OpenAI and Anthropic APIs.
 
-This repository is the build's record as of its fourth release (2026-11-13): the engine changes as nine new files and
-five patches in [engine/](engine/), the launcher and serving templates in [engine/configs/](engine/configs/), the
-source of the prompt-reading kernel library in [engine/kernels/prefill-rb4/](engine/kernels/prefill-rb4/README.md),
-the pack builder with its checks and tests in [harness/benchmarks/nvfp4_8r/](harness/benchmarks/nvfp4_8r/), the
-measurement scripts in [harness/run/](harness/run/), the closeness test with its receipts in
-[quality/closeness-test/](quality/closeness-test/), every measurement in [docs/measurements.md](docs/measurements.md),
-the rules fixed before each window in [docs/acceptance/](docs/acceptance/), the plans, the research and the history of
-the steps before this build. The routing tally the tiers were planned from is private and not published; the package's
-tier maps carry its result, which experts are hot, and nothing else.
+> Until 30 December 2026 this repository held **Volta Max uPLIft**, our build of November for DeepSeek-V4.1-Flash-1017. It is kept as a record on the branch [volta-max-uplift-1017](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-FP-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-8x32GB-PP2xTP4/tree/volta-max-uplift-1017). Old links lead here.
 
-The engine is PLI Labs' [Volta sPLIt engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017): [1CatAI/1Cat-vLLM](https://github.com/1CatAI/1CatRT), the SM70 fork of
-vLLM, with the DeepSeek-V4.1-Flash package of [#1277](https://github.com/1CatAI/1CatRT/pull/1277) and Volta sPLIt's
-patch series and production patches through 0059. This build adds the routed-expert path only. Its NVFP4 experts run on
-the `sm70_skinny` QPN backend of [#742](https://github.com/1CatAI/1CatRT/pull/742) with Dennis Vertzyas'
-[v100-skinny](https://github.com/dnv2003/v100-skinny) kernels; its compressed experts run on the engine's IQ expert op.
-Attention, the dense layers, the shared expert, the Engram tables, the drafter and the two-stage split are served as the
-engine serves them, from the same GGUF.
+## Run it
 
-## Results
-
-The [release record through November 13, 2026](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4/blob/7ccbffd782da9239582e56ce165b01593d6fe71e/README.md#results) gives the tables, power settings and limits of each test.
-See [the measurement notes](docs/measurements.md) for the individual runs.
-
-## The served settings
-
-The default is the package's two-slot template, started by [engine/configs/serve_hot_iq.sh](engine/configs/serve_hot_iq.sh)
-with `NVFP4_OPTION=slots2`. vLLM's API server runs with pipeline parallel size 2 and tensor parallel size 4 over the
-eight cards, `max-model-len 524288`, `max-num-seqs 2`, `max-num-batched-tokens 8192`, `kv-cache-memory-bytes 268435456`,
-`gpu-memory-utilization 0.96`, prefix caching and chunked prefill on, CUDA graphs for 1 to 6 rows in full mode, the
-GGUF loader for the non-expert tensors, the IQ4_NL Engram table, DSpark speculative decoding with the FP8 drafter and
-five draft tokens, the `deepseek_v41` tool-call parser and the `deepseek_v4` reasoning parser. The routed experts come
-from the loader keys:
-
-```yaml
-nvfp4_8r_packs: ${PKG}/experts-mxfp4
-nvfp4_8r_tier_map: ${PKG}/tier_maps/slots2.json
-nvfp4_8r_reserve_bytes: {'0': 4643356672, '20': 7550795776}
-nvfp4_8r_residency: hot_iq
-nvfp4_8r_prefill_warm: iq          # fast prompt reading; native_staged reads every expert at NVFP4
-nvfp4_8r_group_plan: kernel
-nvfp4_8r_swiglu: kernel
-nvfp4_8r_prefill_swiglu: kernel
-nvfp4_8r_prefill_rb: rb4
-nvfp4_8r_iq_tail: fused
+```bash
+git clone https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-FP-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-8x32GB-PP2xTP4 honeypot-v-8-fp
+cd honeypot-v-8-fp
+./run.sh 0 1 2 3 4 5 6 7      # eight cards as nvidia-smi numbers them, four per NVLink board
 ```
 
-Every one of these keys is required, with no default: a profile without one is refused at boot. The launcher
-[run_serve.sh](engine/configs/run_serve.sh) sets the engine's production switch set (listed in the script), the two
-request-path switches `VLLM_V41_SYSTEM_IN_PLACE=1` and `VLLM_V41_TOPK_SEG=1024`, the cache log line
-`VLLM_V41_PREFIX_LOG=1`, the snapshot hit `VLLM_V41_SNAPSHOT_HIT=1` and the load-time allocator setting
-`VLLM_WEIGHT_LOAD_MAX_SPLIT_SCOPE=0`. On two to four slots it sets the engine's multi-slot mode
-(`VLLM_V41_MULTI_SEQ=1` with its prompt budget, 16 decode turns and a prompt burst of 2); on one slot it unsets the
-cache log line and the snapshot hit, which the engine accepts only in the multi-slot mode. The engine prints "Unknown
-vLLM environment variable detected: VLLM_V41_SNAPSHOT_HIT" once per boot, which is expected.
+`run.sh` fetches the engine, builds it, downloads DeepSeek's own weights (510 GB), checks every file, packs them for the cards and starts the server on 127.0.0.1:8000. At the first start it asks where the n-gram tables shall lie. To update: stop the server, `git pull`, and the same line again.
 
-The options: `slots1` and `slots3` (fast reading, one or three slots); `native-slots1` (one slot, native reading, R1's
-tiers, `chain` and `rb2` for prompt reading: the reading of the closeness figures).
+| You need | |
+|---|---|
+| Cards | eight V100-SXM2 32 GB on two NVLink boards of four |
+| Memory | 498 GB, or 301 GB with the n-gram tables read from an NVMe (`ENGRAM=drive`), and leave to lock it (`ulimit -l unlimited`) |
+| Drive | 1.1 TB for the download and the packs, best an NVMe |
+| Software | Linux on x86-64, NVIDIA driver 570 to 580, the [CUDA 12.8 toolkit](https://developer.nvidia.com/cuda-12-8-0-download-archive), g++ 13, Rust with `rustup`, Python 3.9 or later for packing |
 
-## Requirements
+**What was tried.** The start from a fresh clone with the packs ready, on one machine: two boards of four V100-SXM2-32GB, a Threadripper Pro 3945WX with twelve cores, 1 TB of memory. Not tried: the download and the packing from an empty folder, eight cards with the n-gram tables on a drive, any other machine.
 
-- Eight Tesla V100-SXM2 32 GB cards (32,510 MiB each) on two NVLink boards of four. Tensor parallelism stays inside a
-  board; the pipeline hand-off between boards goes over PCIe. On our host four PLX switches each sit on their own x16
-  Gen3 root port with two cards at Gen3 x8 (MEASURED from sysfs).
-- Host memory for the package and the native records: the compressed experts' NVFP4 records take 180.8 GB of pinned host
-  RAM for native prompt reading. With the expert files in RAM, the two stages loaded in 127 and 156 s.
-- Volta has FP16 `mma.sync.m8n8k4` only: no FP4 or FP8 tensor cores, no `cp.async`, no `ldmatrix`. Every 4-bit format
-  is decoded in software into FP16 operands, so low-bit experts pay by reading fewer bytes, not by faster math.
-  v100-skinny measured a read ceiling of about 879 GB/s on a V100-SXM2 and its QPN kernel at 77 % of it at one row
-  (UPSTREAM).
-- The Volta sPLIt engine (1Cat-vLLM #1277 with Volta sPLIt's patch series and production patches through 0059) in its own
-  source tree and venv (Python 3.12), with this repository's new files and patches applied, and its compiled libraries
-  (`v41k.so`, `v41idx.so`, `v41pidx.so`, the sparse prefill library) built from that engine's source; the RB 4 library
-  built from [engine/kernels/prefill-rb4/](engine/kernels/prefill-rb4/README.md), or `rb2` in the profile.
-- The [hot_iq package](https://huggingface.co/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4)
-  (556 GB), with its `serve/` and `tier_maps/` folders as updated on 2026-11-13.
-- For the measurement scripts, a checkout of the Volta sPLIt repository: they call its bench harness read-only.
+## Speed
 
-## Running it
+It reads a new prompt of 128K tokens at **7,464 tokens a second** and writes code at **214** after a prompt of 1K, one chat, temperature 0.
 
-ISTA-DASLab removed revision `ad1e8991` on December 27, 2026. Its replacement uses a different shard layout. The original four IQ2_XXS files and the IQ4_NL Engram file are still in `gguf/` and `engram/` of the [Volta Max uPLIft package](https://huggingface.co/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-hot_iq-8xV100-SXM2-PP2xTP4). Use those files for this recipe. The [V-8 template](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/blob/main/config/template.gguf.xz) contains tensor information and four integer tables. It carries no model weights.
+Conditions: eight Tesla V100-SXM2-32GB at 185 W, PCIe 3.0 x8 a card, the n-gram tables in memory. Measured 30 December 2026 over HTTP: temperature 0, thinking off, 1,024 tokens of answer, prompts the server had never seen, 1K is 1,024 tokens, medians of two laps.
 
-[RUNNING.md](RUNNING.md) gives the steps: the engine, the package and its check, the run directory, the start with
-an option and the checks of the boot log, the stop, building from source with your own tally, and the measurement
-scripts. [engine/README.md](engine/README.md) describes every engine file, patch and template the steps use.
+| Prompt | Reads, tokens/s | First word after | Writes code, tokens/s | Writes prose, tokens/s |
+|---|---:|---:|---:|---:|
+| 1K | 735 | 1.39 s | 214 | 127 |
+| 8K | 3,476 | 2.36 s | 212 | 146 |
+| 32K | 6,622 | 4.95 s | 199 | 140 |
+| 64K | 7,246 | 9.05 s | 204 | 133 |
+| 128K | 7,464 | 17.6 s | 185 | 135 |
+| 256K | 7,250 | 36.2 s | 182 | 140 |
 
-## What did not work or is not yet good
+| Chats of 32K at once | Read, tokens/s | Last first word | Write code together | Write prose together |
+|---|---:|---:|---:|---:|
+| 2 | 5,152 | 12.7 s | 342 | 241 |
+| 3 | 4,801 | 20.5 s | – | 292 |
 
-- **The 216K tool loop's final request runs to the 32,000-token limit inside thinking.** On the close-out boot it gave
-  no final answer (stop reason `max_tokens`). Counting it, that request has run to the limit in 3 of 4 runs with the
-  group-plan kernel and 5 of 8 on every build of this repository so far. Separate long thinking chats ended normally (0
-  of 3 at the limit on the first release's build, 9 of 9 with fast reading). The cause is not established; the test
-  keeps no output text.
-- **Fast prompt reading's quality is not established.** It changes the output from the first token, and every closeness
-  figure was measured with native reading. Its earlier form faulted: the first read of one long chat stopped the host or
-  a card three times out of three, until a change to the host's power delivery. Its first long-chat window failed its
-  memory check by 64 MiB on the second stage, and the maintainer made it the default over the window's decision line.
-- **The slot profiles' quality is not established.** They hold fewer NVFP4 experts than any configuration with a
-  closeness or long-chat test, none of those tests ran on them, and no route counter measured their shares.
-- **The third release's bench boot crossed the memory line**: 32,000 MiB on the second stage's cards in 38 of 359
-  samples, all while prompts of 8K to 256K were served, 2 MiB over the line and 510 MiB below the card's capacity, with
-  no out-of-memory line. The fourth release's +32 MiB answers it (31,956 MiB).
-- **Host tiers were slow.** Reading experts from host RAM in decode cost 58.0 to 59.4 ms a round against 33.4 without a
-  host tier on general text; copy-engine DMA, GPU gather and AVX2 host compute for host-RAM experts were measured and
-  none came within about 10 ms a round of all experts on the cards (ESTIMATE from single-card measurements).
-- **Compressed records are not official precision.** On synthetic inputs an expert's IQ2-class record is far from its
-  official record (relative L2 0.60 to 0.69 in layers 5, 12 and 27, MEASURED 2026-11-09). The hot set is chosen once;
-  text unlike the tally's four kinds may route more often to compressed records.
-- **Rules that could not resolve small gains.** First runs of a boot carry 2 to 3 ms a round of noise, which hid the
-  1.3 ms gains of the SwiGLU kernel and the fused tail from the first-run rule (installed on the second-run reading), and
-  first reads in window 17 varied by up to 11.640 s on one build.
-- **Three slots on the first accepted tiers** gave INCONCLUSIVE closeness by their rule and were not accepted.
-- **The package as first uploaded does not boot on this engine**: it lacks the required kernel keys. Its `serve/` and
-  `tier_maps/` folders must be downloaded again (small files).
-- **Not established**: answer quality in use; decode on the close-out build at 175 W per card and 1,522 MHz on the bench's sets; the
-  speed of two requests together with the window-16 switches on, outside window 18's three prompts; 650K context.
+In a chat of 131,072 tokens the next question gets its first word after 1.02 s with 1,024 new tokens and after 1.52 s with 4,096 new tokens. While one chat writes, another's prompt of 131,072 tokens is read in 26.7 s; the writer goes on at 57 tokens a second, with pauses of at most 146 ms. The two laps of a writing figure lay up to 16 % apart.
 
-## Open questions at the November 13 close-out
+## How it reads and writes with a part of the model in RAM
 
-Open since the close-out of 2026-11-13, each to be built and measured alone under a rule written before its data:
+- **A long prompt goes through the model a layer at a time**, up to 32,736 tokens together. A missing expert so crosses the bus once for all of them, and it travels while the cards work on the attention.
+- **The last twenty layers read only the end of a prompt,** 512 to 515 tokens. DeepSeek serves the model that way itself, with 128, and trained it for that ([technical report](https://arxiv.org/abs/2609.19969), section 3.2.2).
+- **An expert that only a few tokens ask for is not fetched.** The processor computes it where it lies, as long as that is faster by what both measured at the start.
+- **Four cards share each expert.** Each holds a quarter, and one kernel multiplies and sends the result to its neighbours over NVLink.
 
-- 650K context: about 260 MiB more per card on the first stage and 180 MiB on the second (ESTIMATE), not built.
-- A smaller draft model: the experts the drafter leaves unused would free 1.2 to 1.3 GB per card at 99 % of its routes
-  (ESTIMATE, on a sample that needs to be larger before a build).
-- A fused draft-step kernel, and one launch for the group plan, SwiGLU and tail (ESTIMATE 0.15 to 0.2 ms a round).
-- The tool-call parser's trailing line feeds: fixing the round trip at the parser would make the reply come back token
-  for token, so the ordinary cache would hit without the snapshot.
-- A closeness test with fast reading and on the slot profiles' tiers, the open question of the third release.
+## Quality
 
-The plans are in [docs/plans/](docs/plans/), the measured research on where the time goes in
-[docs/research/LANE-RESEARCH.md](docs/research/LANE-RESEARCH.md).
+The experts are DeepSeek's own, unchanged. What can differ is how sums are rounded, so that is what was tested, on 30 December 2026:
 
-## Related builds
+- **With every expert computed on the cards** (`--processor off`), 24 of 24 prompts of up to 768 tokens got the same answers, word for word, as from the same model without any offload. Twenty questions asked twice got the same words twice.
+- **With the processor's help, as it starts by itself,** the first choice stayed the same at 440 of 450 places in public texts of 64 to 32,768 tokens (97.8 %), and the mean distance of the probabilities was 0.0066 (KL, in nats). In nine of the ten others the two best words were nearly level before.
+- **Hidden lines:** 18 of 18 found in prompts of 807 to 61,788 tokens, and one in 97,864 tokens.
+- **HumanEval** with thinking on, one try at each of the 164 problems: 98.2 % solved, 93.3 % with EvalPlus's harder tests.
 
-Other PLI Labs builds of DeepSeek-V4.1-Flash-1017 on V100 cards: [Volta 12X AmPLIfy (1017 archive)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4/blob/main/docs/legacy-1017.md) ·
-[Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100) ·
-[Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017). The Volta
-architecture and kernel research they stand on: [volta-v100-research](https://github.com/ProprietaryLegal/volta-v100-research).
+## Limits
+
+- Three chats of up to 524,288 tokens at once, as the script starts it. `CHATS` and `LONGEST` change that; more room for chats leaves less for experts.
+- The same question can get other words another time, also at temperature 0: which experts the processor computes depends on what lies on the cards, and its sums differ from a card's in the last digits. With `OPTIONS="--processor off" ./run.sh ...` the cards compute them all and the words stay the same; short prompts then take longer to read.
+- It wants two boards with NVLink; the boards talk over PCIe.
+- Finished chats stay on the cards as long as there is room. There is no store for them in memory or on disk yet.
+- Expect broken answers to a bare "Hi" without a system prompt. That is a fault of the 1214 weights.
 
 ## Work with PLI Labs
 
@@ -163,20 +83,6 @@ and attorney review before anything goes out. This stack is how we run that priv
 private, on-prem LLM serving of your own, from choosing the hardware to the measured stack and the workflows on top, we
 consult on exactly that: [proprietarylegal.ai](https://proprietarylegal.ai).
 
-## Licence
+## Licence and credits
 
-Original documentation and code are Apache-2.0 ([LICENSE](LICENSE)); see [NOTICE](NOTICE). Patches against third-party
-code keep that code's licence. No model weights, packs, wheels, compiled libraries, routing tallies or prompt corpora are
-distributed here.
-
-## Credits
-
-This build stands on other people's work: DeepSeek (the model, its official MXFP4 experts, the DSpark drafter and the
-Engram design), NVIDIA (the NVFP4 pack and its accuracy table), 1CatAI and the authors of 1Cat-vLLM's SM70 work
-(yangzhuxinyzx's [#1277](https://github.com/1CatAI/1CatRT/pull/1277), Peuqui's
-[#742](https://github.com/1CatAI/1CatRT/pull/742) backend and [#1282](https://github.com/1CatAI/1CatRT/pull/1282),
-a candidate in our campaign; [#1387](https://github.com/1CatAI/1CatRT/pull/1387) is ours), Dennis Vertzyas
-([v100-skinny](https://github.com/dnv2003/v100-skinny), the QPN kernels and the Volta bandwidth findings), ISTA-DASLab
-(the GSQ-RCO GGUF), ggml (the GGUF and IQ formats), the vLLM project, and PLI Labs' Volta sPLIt build with every project
-it credits. Every source, with what we took from it, is in [CREDITS.md](CREDITS.md). If you build on this repository,
-please credit them as well.
+[Apache License 2.0](LICENSE). The model is DeepSeek's ([MIT](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)). Whose work is in the engine: its [CREDITS.md](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine/blob/main/CREDITS.md), with thanks above all to 1CatAI, the vLLM project, and Dennis Vertzyas's [v100-skinny](https://github.com/dnv2003/v100-skinny).
