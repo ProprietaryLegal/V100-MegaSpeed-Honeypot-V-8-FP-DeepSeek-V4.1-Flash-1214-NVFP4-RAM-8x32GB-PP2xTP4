@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run.sh CARD CARD CARD CARD CARD CARD CARD CARD   Eight 32 GB V100s, four per NVLink board, as nvidia-smi numbers them.
-# Fetches the V100 Megaspeed Honeypot engine in the version this page was measured with, then builds, packs and starts it.
+# Fetches the V100 Megaspeed Honeypot engine in the version that ENGINE names, then builds, packs and starts it.
 # The settings are the engine's: ENGRAM, CHATS, LONGEST, PORT, CUDA, HONEYPOT_HOME (engine/scripts/deepseek.sh).
 set -euo pipefail
 cd "$(dirname "$0")"

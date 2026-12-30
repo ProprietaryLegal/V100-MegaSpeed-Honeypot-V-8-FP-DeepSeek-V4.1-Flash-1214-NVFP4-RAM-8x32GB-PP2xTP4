@@ -23,13 +23,13 @@ cd honeypot-v-8-fp
 | You need | |
 |---|---|
 | Cards | eight V100-SXM2 32 GB on two NVLink boards of four |
-| Memory | 498 GB, and leave to lock it (`ulimit -l unlimited`). With less, down to 301 GB, the script reads the n-gram tables from the drive (`ENGRAM=drive`). That is still experimental: see below |
+| Memory | 498 GB, and leave to lock it (`ulimit -l unlimited`). With less, down to 301 GB, the script reads the n-gram tables from the drive (`ENGRAM=drive`), which is slower: see below |
 | Drive | 1.1 TB for the download and the packs, best an NVMe |
 | Software | Linux on x86-64, NVIDIA driver 570 to 580, the [CUDA 12.8 toolkit](https://developer.nvidia.com/cuda-12-8-0-download-archive), g++ 13, Rust with `rustup`, Python 3.9 or later for packing |
 
-**What was tried.** The start from a fresh clone with the packs ready, on one machine: two boards of four V100-SXM2-32GB and a processor with twelve cores (AVX2). Not tried: the download and the packing from an empty folder, eight cards with the n-gram tables on a drive, any other machine.
+**What was tried.** The start from a fresh clone with the packs ready, on one machine: two boards of four V100-SXM2-32GB and a processor with twelve cores (AVX2). Not tried: the download and the packing from an empty folder, any other machine.
 
-**The n-gram tables on a drive.** Tried on twelve cards only, on 30 December 2026, from a slow NVMe: a prompt of 1K was read at 153 tokens a second, and one of 6,695 tokens ended the server, because a fixed limit of 30 seconds ran out while the tables still came. The repair is in work.
+**The n-gram tables on a drive.** The answers stay the same and come more slowly. Tried on 30 December 2026 with one NVMe, while another program was compiling on the machine, `--processor off`: 20 of 20 answers were word for word those from memory. It read a prompt of 6,695 tokens at 633 tokens a second, one of 54K at 752 and one of 128K at 1,214, and wrote code at 134 and prose at 66. With the drive slowed to 20 MB/s the prompt of 54K took 254 seconds, and the answer was still the same.
 
 ## Speed
 
