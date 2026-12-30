@@ -22,8 +22,8 @@ git clone --branch volta-split-1017 --single-branch https://github.com/Proprieta
 
 The steps below record the November installation. Use `$LANE/engine/src` and `$LANE/engine/venv` for the source and venv. The Volta sPLIt guide calls them `src-pp2` and `.venv-pp2`. Install the patched wheel in that venv before building the libraries. The launcher imports the wheel first.
 
-The engine is the Volta sPLIt engine: [1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) with the DeepSeek-V4.1-Flash
-package of [#1277](https://github.com/1CatAI/1Cat-vLLM/pull/1277) and Volta sPLIt's patch series and production patches
+The engine is the Volta sPLIt engine: [1Cat-vLLM](https://github.com/1CatAI/1CatRT) with the DeepSeek-V4.1-Flash
+package of [#1277](https://github.com/1CatAI/1CatRT/pull/1277) and Volta sPLIt's patch series and production patches
 through 0059, built in its own venv (Python 3.12) with its compiled libraries (`v41k.so`, `v41idx.so`, `v41pidx.so` and
 the sparse prefill library).
 
@@ -148,7 +148,7 @@ server's log and pid are `$LANE/run/state/hot_iq.log` and `.pid`.
 
 Card order. Give the first board's four indices, then the second board's. On a host with more than one NUMA node, pair
 each card with the one four places later across two PCIe host bridges: a direct peer transfer between the two cards
-behind one host bridge hung on our host. Our list is `0,4,1,5,2,7,3,8`.
+behind one host bridge hung on our host.
 
 Check the boot log. At load each rank logs its tiers, which must be these:
 

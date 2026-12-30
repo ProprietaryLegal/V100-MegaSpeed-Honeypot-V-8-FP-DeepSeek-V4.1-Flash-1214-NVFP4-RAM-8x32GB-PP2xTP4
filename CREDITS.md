@@ -22,17 +22,17 @@ correct it. Pull request authors were checked on GitHub on 2026-11-09.
 
 ## Engine and kernels
 
-- **1CatAI** ([1CatAI/1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM), Apache-2.0): the SM70 vLLM fork.
-  - **yangzhuxinyzx**: [#1277](https://github.com/1CatAI/1Cat-vLLM/pull/1277), the DeepSeek-V4.1-Flash package for 4x
+- **1CatAI** ([1CatAI/1Cat-vLLM](https://github.com/1CatAI/1CatRT), Apache-2.0): the SM70 vLLM fork.
+  - **yangzhuxinyzx**: [#1277](https://github.com/1CatAI/1CatRT/pull/1277), the DeepSeek-V4.1-Flash package for 4x
     V100 that Volta sPLIt ports to two boards. Its loader, GGUF expert method and Engram reader are the files this build
     changes.
-  - **Peuqui**: [#742](https://github.com/1CatAI/1Cat-vLLM/pull/742), the `sm70_skinny` QPN MoE backend for NVFP4 and
+  - **Peuqui**: [#742](https://github.com/1CatAI/1CatRT/pull/742), the `sm70_skinny` QPN MoE backend for NVFP4 and
     MXFP4 (`skinny_moe_qpn_sm70`, `qpn_prepack`, the E8M0 rebase), which the native expert path calls; and
-    [#1282](https://github.com/1CatAI/1Cat-vLLM/pull/1282), opt-in tensor-core Triton prefill routes, a candidate in
+    [#1282](https://github.com/1CatAI/1CatRT/pull/1282), opt-in tensor-core Triton prefill routes, a candidate in
     our campaign (not used yet).
   - Every author Volta sPLIt credits for its patch series: see its
     [CREDITS.md](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/blob/volta-split-1017/CREDITS.md).
-  - [#1387](https://github.com/1CatAI/1Cat-vLLM/pull/1387) is ours (the grouped prefill GEMM for IQ routed experts); the
+  - [#1387](https://github.com/1CatAI/1CatRT/pull/1387) is ours (the grouped prefill GEMM for IQ routed experts); the
     warm tier's prompt-reading work builds on it.
 - **Dennis Vertzyas** ([dnv2003/v100-skinny](https://github.com/dnv2003/v100-skinny), MIT kernels and docs,
   Apache-2.0 fork patches): the QPN W4A16 kernels and their nibble-interleaved prepack, which reach 1Cat-vLLM through
